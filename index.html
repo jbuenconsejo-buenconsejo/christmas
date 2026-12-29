@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emoji Christmas Tree 🎄</title>
+<style>
+  :root { --cell: clamp(16px, 3.1vmin, 32px); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(ellipse at 50% 30%, #1d3a6e 0%, #0d1b3a 55%, #050b1c 100%);
+    font-family: system-ui, "Segoe UI", sans-serif, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji";
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+
+  /* ---------- background emoji pattern ---------- */
+  #pattern {
+    position: fixed; inset: -10%; z-index: 0; pointer-events: none;
+    display: grid; grid-template-columns: repeat(auto-fill, 70px); grid-auto-rows: 70px;
+    opacity: .13; transform: rotate(-12deg);
+    animation: drift 60s linear infinite;
+  }
+  #pattern span { font-size: 30px; display: flex; align-items: center; justify-content: center; }
+  #pattern span:nth-child(odd) { transform: rotate(18deg) scale(.8); }
+  @keyframes drift { from { translate: 0 0; } to { translate: 140px 140px; } }
+
+  /* twinkling sky stars */
+  .sky { position: fixed; z-index: 1; pointer-events: none; font-size: 14px; animation: twinkle 3s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: .15; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.1); } }
+
+  /* falling snow */
+  .snow { position: fixed; top: -40px; z-index: 5; pointer-events: none; animation: fall linear infinite; }
+  @keyframes fall {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    50%  { transform: translate(30px, 55vh) rotate(180deg); }
+    100% { transform: translate(-20px, 110vh) rotate(360deg); }
+  }
+
+  /* garland of bunting across the top */
+  #bunting { position: fixed; top: 6px; left: 0; right: 0; z-index: 3; text-align: center;
+    font-size: 22px; white-space: nowrap; overflow: hidden; letter-spacing: 4px; }
+  #bunting span { display: inline-block; animation: sway 2.4s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+
+  /* ---------- the tree ---------- */
+  #scene { position: relative; z-index: 4; display: flex; flex-direction: column; align-items: center; }
+  h1 { margin: 0 0 6px; font-size: clamp(22px, 5vmin, 46px); letter-spacing: 2px;
+       text-shadow: 0 0 12px #ffd76a, 0 0 28px #ff4d6d; animation: glow 2.5s ease-in-out infinite; }
+  @keyframes glow { 50% { text-shadow: 0 0 18px #7dffb0, 0 0 36px #4dc3ff; } }
+
+  .row { display: flex; justify-content: center; line-height: 1; }
+  .cell { width: var(--cell); height: var(--cell); font-size: calc(var(--cell) * .86);
+          display: flex; align-items: center; justify-content: center; user-select: none; }
+  .leaf { filter: saturate(1.1); }
+  .orn { cursor: pointer; transition: transform .2s; animation: bob 3s ease-in-out infinite; }
+  .orn:hover { transform: scale(1.35) rotate(-10deg); }
+  @keyframes bob { 0%,100% { translate: 0 0; } 50% { translate: 0 2px; } }
+
+  .light { animation: blink 1.2s steps(1, end) infinite; }
+  @keyframes blink {
+    0%   { opacity: 1;  filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 0 12px var(--glow)) brightness(1.3); }
+    50%  { opacity: .25; filter: none; }
+  }
+
+  .star { font-size: calc(var(--cell) * 1.9); width: auto; height: calc(var(--cell) * 1.7);
+          animation: spin 6s ease-in-out infinite, starglow 1.6s ease-in-out infinite; cursor: pointer; }
+  @keyframes spin { 0%,100% { transform: rotate(-12deg) scale(1); } 50% { transform: rotate(12deg) scale(1.12); } }
+  @keyframes starglow { 50% { filter: drop-shadow(0 0 14px #ffe066) drop-shadow(0 0 28px #ffb703); } }
+
+  .trunk .cell { font-size: calc(var(--cell) * .9); }
+  .ground { margin-top: 4px; font-size: calc(var(--cell) * 1.1); letter-spacing: 2px; white-space: nowrap; }
+  .ground span { display: inline-block; animation: bob 2.6s ease-in-out infinite; }
+
+  #msg { margin-top: 8px; font-size: clamp(12px, 2vmin, 16px); opacity: .75; }
+
+  /* sparkle burst when you click an ornament */
+  .burst { position: fixed; z-index: 10; pointer-events: none; font-size: 20px; animation: pop .9s ease-out forwards; }
+  @keyframes pop { to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+
+  .shake { animation: shake .5s ease-in-out; }
+  @keyframes shake { 20% { transform: rotate(-3deg); } 40% { transform: rotate(3deg); } 60% { transform: rotate(-2deg); } 80% { transform: rotate(2deg); } }
+</style>
+</head>
+<body>
+  <div id="pattern"></div>
+  <div id="bunting"></div>
+
+  <div id="scene">
+    <h1>Merry Christmas! 🎅</h1>
+    <div id="tree"></div>
+    <div class="ground" id="ground"></div>
+    <div id="msg">Click an ornament for sparkles ✨ · Click the star to shake the tree</div>
+  </div>
+
+<script>
+const rand = (a) => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- background pattern ---------- */
+const PATTERN = ["❄️","🎄","🔔","⛄","🦌","🎁","🍬","⭐","🧦","🕯️","🍪","🎀","☃️","🌟","🛷","🧣"];
+const pat = document.getElementById("pattern");
+for (let i = 0; i < 900; i++) {
+  const s = document.createElement("span");
+  s.textContent = PATTERN[i % PATTERN.length];
+  pat.appendChild(s);
+}
+
+/* twinkling stars in the sky */
+for (let i = 0; i < 40; i++) {
+  const s = document.createElement("div");
+  s.className = "sky";
+  s.textContent = rand(["✨","⭐","💫","✦"]);
+  s.style.left = Math.random() * 100 + "vw";
+  s.style.top = Math.random() * 45 + "vh";
+  s.style.animationDelay = (Math.random() * 3) + "s";
+  s.style.fontSize = (10 + Math.random() * 12) + "px";
+  document.body.appendChild(s);
+}
+
+/* falling snow */
+for (let i = 0; i < 45; i++) {
+  const f = document.createElement("div");
+  f.className = "snow";
+  f.textContent = rand(["❄️","❅","❆"]);
+  f.style.left = Math.random() * 100 + "vw";
+  f.style.fontSize = (10 + Math.random() * 18) + "px";
+  f.style.opacity = .5 + Math.random() * .5;
+  f.style.animationDuration = (8 + Math.random() * 12) + "s";
+  f.style.animationDelay = (-Math.random() * 20) + "s";
+  document.body.appendChild(f);
+}
+
+/* bunting garland */
+const bunt = document.getElementById("bunting");
+const BUNT = ["🔴","🟢","🟡","🔔","🎀","🍬"];
+for (let i = 0; i < 80; i++) {
+  const s = document.createElement("span");
+  s.textContent = BUNT[i % BUNT.length];
+  s.style.animationDelay = (i * .12) + "s";
+  bunt.appendChild(s);
+}
+
+/* ---------- the tree ---------- */
+const tree = document.getElementById("tree");
+// three layered tiers, each wider than the last
+const WIDTHS = [1,3,5,7,9, 5,7,9,11,13,15, 9,11,13,15,17,19,21];
+const ORNAMENTS = ["🔴","🟡","🔵","🟣","🟠","🎀","🍬","🍭","🔔","🎁","🧸","🍪","🦌","⛄","🧦","🍎","🎈","💎","🪅","🌟"];
+const LIGHTS = [
+  { e: "💡", glow: "#ffe45c" },
+  { e: "✨", glow: "#fff6a8" },
+  { e: "🔴", glow: "#ff3b3b" },
+  { e: "🟢", glow: "#3bff7a" },
+  { e: "🔵", glow: "#3bb4ff" },
+  { e: "🟡", glow: "#ffd93b" },
+  { e: "🟣", glow: "#c23bff" },
+];
+
+function cell(text, cls) {
+  const c = document.createElement("div");
+  c.className = "cell " + (cls || "");
+  c.textContent = text;
+  return c;
+}
+
+// star on top
+const starRow = document.createElement("div");
+starRow.className = "row";
+const star = cell("⭐", "star");
+starRow.appendChild(star);
+tree.appendChild(starRow);
+
+for (let r = 0; r < WIDTHS.length; r++) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const width = WIDTHS[r];
+  for (let c = 0; c < width; c++) {
+    // light garland: diagonal stripes wrapping around the tree
+    const onGarland = r > 0 && ((c + r * 2) % 7 === 0);
+    if (onGarland) {
+      const L = LIGHTS[(c + r) % LIGHTS.length];
+      const el = cell(L.e, "light");
+      el.style.setProperty("--glow", L.glow);
+      el.style.animationDelay = (((c + r) % 4) * 0.3) + "s";   // chasing effect
+      el.style.animationDuration = (0.9 + ((c * r) % 5) * 0.15) + "s";
+      row.appendChild(el);
+    } else if (r > 0 && Math.random() < 0.22) {
+      const o = cell(rand(ORNAMENTS), "orn");
+      o.style.animationDelay = (Math.random() * 3) + "s";
+      row.appendChild(o);
+    } else {
+      row.appendChild(cell("🟩", "leaf"));
+    }
+  }
+  tree.appendChild(row);
+}
+
+// trunk
+for (let t = 0; t < 2; t++) {
+  const row = document.createElement("div");
+  row.className = "row trunk";
+  for (let i = 0; i < 3; i++) row.appendChild(cell("🟫"));
+  tree.appendChild(row);
+}
+
+// gifts and friends under the tree
+const ground = document.getElementById("ground");
+["⛄","🎁","🦌","🎁","🧸","🎁","🛷","🎁","🐧","🎁","☃️"].forEach((e, i) => {
+  const s = document.createElement("span");
+  s.textContent = e;
+  s.style.animationDelay = (i * .25) + "s";
+  ground.appendChild(s);
+});
+
+/* ---------- interactions ---------- */
+function burst(x, y) {
+  const parts = ["✨","⭐","💫","❄️","🌟","🎉"];
+  for (let i = 0; i < 12; i++) {
+    const b = document.createElement("div");
+    b.className = "burst";
+    b.textContent = rand(parts);
+    const ang = (Math.PI * 2 * i) / 12;
+    const dist = 50 + Math.random() * 40;
+    b.style.left = x + "px"; b.style.top = y + "px";
+    b.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+    b.style.setProperty("--dy", Math.sin(ang) * dist + "px");
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 900);
+  }
+}
+
+tree.addEventListener("click", (e) => {
+  const t = e.target;
+  if (t.classList.contains("orn")) {
+    burst(e.clientX, e.clientY);
+    t.textContent = rand(ORNAMENTS);   // swap to a new ornament
+  }
+});
+
+star.addEventListener("click", (e) => {
+  e.stopPropagation();
+  tree.classList.remove("shake"); void tree.offsetWidth; tree.classList.add("shake");
+  const r = star.getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2);
+});
+</script>
+</body>
+</html>
